@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% load static currency %}
+
+{% block title %}{{ product.name }} · Gaurav Ecom{% endblock %}
+
+{% block content %}
+<div class="mb-6 flex items-center justify-between gap-4">
+  <a href="{% url 'items:list' %}" class="inline-flex items-center gap-1.5 text-sm font-medium text-gray-600 hover:text-gray-900 transition">
+    <i data-lucide="arrow-left" class="w-4 h-4"></i>
+    Back to Catalog
+  </a>
+  <div class="flex items-center gap-2">
+    <a href="{% url 'items:update' product.pk %}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-white hover:bg-gray-50 border border-gray-300 text-sm font-medium text-gray-700 transition">
+      <i data-lucide="pencil" class="w-4 h-4"></i>
+      Edit
+    </a>
+    <a href="{% url 'items:delete' product.pk %}" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 border border-rose-200 text-sm font-medium text-rose-700 transition">
+      <i data-lucide="trash-2" class="w-4 h-4"></i>
+      Delete
+    </a>
+  </div>
+</div>
+
+<div class="bg-white border border-gray-200 rounded-2xl p-6 sm:p-8 shadow-sm grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+  <!-- Left: 3D Product Studio Viewer (plus image if provided) -->
+  <div class="lg:col-span-6 space-y-4">
+    <div class="studio-viewport h-[360px] sm:h-[400px]" id="detail-studio-viewer">
+      <div class="absolute bottom-3 left-3 z-10 bg-white/90 backdrop-blur border border-gray-200 rounded-lg px-3 py-1.5 text-xs text-gray-600 pointer-events-none">
+        Drag to rotate 360° · Scroll to zoom
+      </div>
+      <button type="button" id="detail-reset-btn" class="absolute top-3 right-3 z-10 bg-white/90 hover:bg-white border border-gray-200 rounded-lg px-2.5 py-1.5 text-xs font-medium text-gray-700 transition inline-flex items-center gap-1">
+        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+        Reset
+      </button>
+    </div>
+
+    {% if product.image_url %}
+    <div class="border border-gray-200 rounded-xl overflow-hidden bg-gray-50">
+      <img src="{{ product.image_url }}" alt="{{ product.name }}" class="w-full h-48 object-cover" />
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Right: E-Commerce Product Specs -->
+  <div class="lg:col-span-6 space-y-6">
+    <div>
+      <div class="flex items-center gap-2 text-xs font-medium text-gray-500 mb-2">
+        <span>{{ product.get_category_display }}</span>
+        <span>·</span>
+        <span class="font-mono">{{ product.sku }}</span>
+      </div>
+      <h1 class="text-3xl font-bold text-gray-900 mb-3">{{ product.name }}</h1>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <span class="text-3xl font-bold text-gray-900">{{ product.price|inr }}</span>
+        <span class="text-xs font-medium px-2.5 py-1 rounded-full border
+          {% if product.stock == 0 %}bg-rose-50 text-rose-700 border-rose-200
+          {% elif product.stock <= 5 %}bg-amber-50 text-amber-700 border-amber-200
+          {% else %}bg-emerald-50 text-emerald-700 border-emerald-200{% endif %}">
+          {{ product.stock_status }} · {{ product.stock }} in stock
+        </span>
+        {% if product.is_active %}
+          <span class="text-xs font-medium px-2.5 py-1 rounded-full bg-gray-900 text-white">Published</span>
+        {% else %}
+          <span class="text-xs font-medium px-2.5 py-1 rounded-full bg-gray-100 text-gray-600 border border-gray-200">Draft</span>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="border-t border-gray-200 pt-5">
+      <h2 class="text-xs font-semibold uppercase tracking-wider text-gray-500 mb-2">Description</h2>
+      <p class="text-sm text-gray-700 leading-relaxed">
+        {{ product.description|default:"No description provided for this product." }}
+      </p>
+    </div>
+
+    <dl class="grid grid-cols-2 gap-4 border-t border-gray-200 pt-5 text-sm">
+      <div>
+        <dt class="text-xs text-gray-500">3D Silhouette</dt>
+        <dd class="font-medium text-gray-900 mt-0.5">{{ product.get_model_style_display }}</dd>
+      </div>
+      <div>
+        <dt class="text-xs text-gray-500">Finish Color</dt>
+        <dd class="font-mono text-gray-900 mt-0.5 inline-flex items-center gap-2">
+          <span class="h-3.5 w-3.5 rounded-full border border-black/15" style="background-color: {{ product.color_hex }};"></span>
+          {{ product.color_hex }}
+        </dd>
+      </div>
+      <div>
+        <dt class="text-xs text-gray-500">Inventory Value</dt>
+        <dd class="font-medium text-gray-900 mt-0.5">{{ product.inventory_value|inr }}</dd>
+      </div>
+      <div>
+        <dt class="text-xs text-gray-500">Last Updated</dt>
+        <dd class="text-gray-900 mt-0.5">{{ product.updated_at|date:"M d, Y H:i" }}</dd>
+      </div>
+    </dl>
+  </div>
+</div>
+
+{{ viewer_data|json_script:"detail-viewer-data" }}
+{% endblock %}
+
+{% block extra_scripts %}
+<script type="module">
+  import { initStudioViewer } from "{% static 'js/studio3d.js' %}";
+  initStudioViewer({
+    containerId: "detail-studio-viewer",
+    dataScriptId: "detail-viewer-data",
+    resetBtnId: "detail-reset-btn",
+  });
+</script>
+{% endblock %}

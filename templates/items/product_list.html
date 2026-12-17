@@ -1,0 +1,297 @@
+{% extends "base.html" %}
+{% load static currency %}
+
+{% block title %}Product Catalog · Gaurav Ecom{% endblock %}
+
+{% block content %}
+<!-- Top Storefront + 3D Studio Featured Banner -->
+{% if featured_product %}
+<section class="bg-white border border-gray-200 rounded-2xl p-6 sm:p-8 mb-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center shadow-sm">
+  <div class="lg:col-span-6 space-y-4">
+    <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-gray-100 text-gray-700 text-xs font-medium">
+      <span>Featured Product</span>
+      <span>·</span>
+      <span class="font-mono">{{ featured_product.sku }}</span>
+    </div>
+    <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-gray-900">
+      {{ featured_product.name }}
+    </h1>
+    <p class="text-gray-600 text-sm sm:text-base leading-relaxed">
+      {{ featured_product.description|default:"Clean studio hardware crafted for everyday workspaces." }}
+    </p>
+    <div class="flex flex-wrap items-center gap-4 pt-2">
+      <span class="text-2xl font-bold text-gray-900">{{ featured_product.price|inr }}</span>
+      <span class="text-xs font-medium px-2.5 py-1 rounded-full
+        {% if featured_product.stock == 0 %}bg-rose-50 text-rose-700 border border-rose-200
+        {% elif featured_product.stock <= 5 %}bg-amber-50 text-amber-700 border border-amber-200
+        {% else %}bg-emerald-50 text-emerald-700 border border-emerald-200{% endif %}">
+        {{ featured_product.stock_status }} ({{ featured_product.stock }} units)
+      </span>
+    </div>
+    <div class="flex items-center gap-3 pt-2">
+      <a href="{% url 'items:detail' featured_product.pk %}" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-gray-900 hover:bg-gray-800 text-white text-sm font-medium transition">
+        View Product
+        <i data-lucide="arrow-right" class="w-4 h-4"></i>
+      </a>
+      <a href="{% url 'items:update' featured_product.pk %}" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-lg bg-white hover:bg-gray-50 border border-gray-300 text-gray-700 text-sm font-medium transition">
+        Edit Details
+      </a>
+    </div>
+  </div>
+
+  <div class="lg:col-span-6">
+    <div class="studio-viewport h-[290px] sm:h-[320px]" id="featured-studio-viewer">
+      <div class="absolute bottom-3 left-3 z-10 bg-white/90 backdrop-blur border border-gray-200 rounded-lg px-3 py-1.5 text-xs text-gray-600 pointer-events-none">
+        Interactive 3D Studio Preview · Drag to rotate
+      </div>
+      <button type="button" id="featured-reset-btn" class="absolute top-3 right-3 z-10 bg-white/90 hover:bg-white border border-gray-200 rounded-lg px-2.5 py-1.5 text-xs font-medium text-gray-700 transition inline-flex items-center gap-1">
+        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+        Reset
+      </button>
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<!-- Inventory Summary Cards -->
+<section class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+  <div class="bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
+    <p class="text-xs font-medium text-gray-500">Total Products</p>
+    <p class="text-2xl font-bold text-gray-900 mt-1">{{ total_count }}</p>
+  </div>
+  <div class="bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
+    <p class="text-xs font-medium text-gray-500">Published</p>
+    <p class="text-2xl font-bold text-emerald-700 mt-1">{{ published_count }}</p>
+  </div>
+  <div class="bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
+    <p class="text-xs font-medium text-gray-500">Low / Out of Stock</p>
+    <p class="text-2xl font-bold text-amber-600 mt-1">{{ low_stock_count }}</p>
+  </div>
+  <div class="bg-white border border-gray-200 rounded-xl p-4 shadow-sm">
+    <p class="text-xs font-medium text-gray-500">Inventory Value</p>
+    <p class="text-2xl font-bold text-gray-900 mt-1">{{ total_inventory_value|inr }}</p>
+  </div>
+</section>
+
+<!-- Search, Filters & View Switcher -->
+<section class="bg-white border border-gray-200 rounded-xl p-4 mb-6 shadow-sm">
+  <form method="get" action="{% url 'items:list' %}" class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+    <div class="md:col-span-5 relative">
+      <i data-lucide="search" class="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+      <input
+        type="text"
+        name="q"
+        value="{{ query }}"
+        placeholder="Search by product name or SKU..."
+        class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-gray-900 focus:border-gray-900 block w-full pl-9 p-2.5"
+      />
+    </div>
+
+    <div class="md:col-span-3">
+      <select name="category" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-gray-900 focus:border-gray-900 block w-full p-2.5">
+        <option value="">All Categories</option>
+        {% for val, label in category_choices %}
+          <option value="{{ val }}" {% if category_filter == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <div class="md:col-span-2">
+      <select name="stock" class="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-gray-900 focus:border-gray-900 block w-full p-2.5">
+        <option value="">All Stock</option>
+        <option value="in_stock" {% if stock_filter == 'in_stock' %}selected{% endif %}>In Stock (&gt;5)</option>
+        <option value="low_stock" {% if stock_filter == 'low_stock' %}selected{% endif %}>Low Stock (1–5)</option>
+        <option value="out_of_stock" {% if stock_filter == 'out_of_stock' %}selected{% endif %}>Out of Stock</option>
+      </select>
+    </div>
+
+    <div class="md:col-span-2 flex gap-2">
+      <button type="submit" class="flex-1 bg-gray-900 hover:bg-gray-800 text-white text-sm font-medium rounded-lg px-4 py-2.5 transition">
+        Filter
+      </button>
+      {% if query or category_filter or stock_filter %}
+      <a href="{% url 'items:list' %}" class="inline-flex items-center justify-center px-3 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg text-sm transition" title="Clear filters">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </a>
+      {% endif %}
+    </div>
+  </form>
+</section>
+
+{% if products %}
+<!-- Storefront 3D Card Grid (Atropos 3D Depth Cards) -->
+<div class="flex items-center justify-between mb-4">
+  <h2 class="text-lg font-semibold text-gray-900">Product Catalog</h2>
+  <span class="text-xs text-gray-500">{{ products|length }} product{{ products|length|pluralize }}</span>
+</div>
+
+<section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-10">
+  {% for product in products %}
+  <div class="atropos product-atropos">
+    <div class="atropos-scale">
+      <div class="atropos-rotate">
+        <div class="atropos-inner bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden flex flex-col justify-between h-full">
+          <!-- Product Visual Area -->
+          <a href="{% url 'items:detail' product.pk %}" class="block bg-gray-100 border-b border-gray-200 h-48 relative overflow-hidden group">
+            {% if product.image_url %}
+              <img src="{{ product.image_url }}" alt="{{ product.name }}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+            {% else %}
+              <div class="w-full h-full flex flex-col items-center justify-center gap-2 p-6" data-atropos-offset="4">
+                <div class="h-16 w-16 rounded-2xl shadow-md flex items-center justify-center text-white" style="background-color: {{ product.color_hex }};">
+                  {% if product.model_style == 'speaker' %}
+                    <i data-lucide="speaker" class="w-8 h-8"></i>
+                  {% elif product.model_style == 'bottle' %}
+                    <i data-lucide="cup-soda" class="w-8 h-8"></i>
+                  {% elif product.model_style == 'lamp' %}
+                    <i data-lucide="lamp-desk" class="w-8 h-8"></i>
+                  {% elif product.model_style == 'headphones' %}
+                    <i data-lucide="headphones" class="w-8 h-8"></i>
+                  {% else %}
+                    <i data-lucide="package" class="w-8 h-8"></i>
+                  {% endif %}
+                </div>
+                <span class="text-xs font-medium text-gray-500">3D {{ product.get_model_style_display }}</span>
+              </div>
+            {% endif %}
+
+            <span data-atropos-offset="3" class="absolute top-3 left-3 text-[11px] font-mono bg-white/95 text-gray-700 px-2 py-0.5 rounded border border-gray-200">
+              {{ product.sku }}
+            </span>
+
+            <span data-atropos-offset="3" class="absolute top-3 right-3 text-[11px] font-medium px-2 py-0.5 rounded-full border
+              {% if product.stock == 0 %}bg-rose-50 text-rose-700 border-rose-200
+              {% elif product.stock <= 5 %}bg-amber-50 text-amber-700 border-amber-200
+              {% else %}bg-emerald-50 text-emerald-700 border-emerald-200{% endif %}">
+              {{ product.stock_status }}
+            </span>
+          </a>
+
+          <!-- Card Body -->
+          <div class="p-5 flex-1 flex flex-col justify-between" data-atropos-offset="2">
+            <div>
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <span class="text-xs font-medium text-gray-500">{{ product.get_category_display }}</span>
+                <form method="post" action="{% url 'items:toggle_active' product.pk %}">
+                  {% csrf_token %}
+                  <button type="submit" class="text-[11px] font-medium px-2 py-0.5 rounded border transition
+                    {% if product.is_active %}bg-gray-900 text-white border-gray-900 hover:bg-gray-700
+                    {% else %}bg-gray-100 text-gray-600 border-gray-300 hover:bg-gray-200{% endif %}">
+                    {% if product.is_active %}Published{% else %}Draft{% endif %}
+                  </button>
+                </form>
+              </div>
+
+              <a href="{% url 'items:detail' product.pk %}" class="block">
+                <h3 class="text-base font-semibold text-gray-900 hover:text-gray-600 transition mb-1">
+                  {{ product.name }}
+                </h3>
+              </a>
+              <p class="text-xs text-gray-500 line-clamp-2 mb-4">
+                {{ product.description|default:"No product description added." }}
+              </p>
+            </div>
+
+            <div class="pt-3 border-t border-gray-100 flex items-center justify-between">
+              <div>
+                <span class="text-lg font-bold text-gray-900">{{ product.price|inr }}</span>
+                <span class="text-xs text-gray-400 ml-1">· {{ product.stock }} left</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <a href="{% url 'items:update' product.pk %}" class="p-2 rounded-lg text-gray-600 hover:text-gray-900 hover:bg-gray-100 transition" title="Edit product">
+                  <i data-lucide="pencil" class="w-4 h-4"></i>
+                </a>
+                <a href="{% url 'items:delete' product.pk %}" class="p-2 rounded-lg text-rose-600 hover:text-rose-700 hover:bg-rose-50 transition" title="Delete product">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</section>
+
+<!-- Flowbite-Style Inventory Management Table -->
+<section class="bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden">
+  <div class="px-5 py-4 border-b border-gray-200 flex items-center justify-between">
+    <h2 class="text-base font-semibold text-gray-900">Inventory Table</h2>
+    <a href="{% url 'items:create' %}" class="text-xs font-medium text-gray-700 hover:text-gray-900 inline-flex items-center gap-1">
+      <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+      New SKU
+    </a>
+  </div>
+  <div class="overflow-x-auto">
+    <table class="w-full text-sm text-left text-gray-600">
+      <thead class="text-xs text-gray-500 uppercase bg-gray-50 border-b border-gray-200">
+        <tr>
+          <th scope="col" class="px-5 py-3">Product</th>
+          <th scope="col" class="px-5 py-3">SKU</th>
+          <th scope="col" class="px-5 py-3">Category</th>
+          <th scope="col" class="px-5 py-3">Price</th>
+          <th scope="col" class="px-5 py-3">Stock</th>
+          <th scope="col" class="px-5 py-3">Status</th>
+          <th scope="col" class="px-5 py-3 text-right">Actions</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-gray-200">
+        {% for product in products %}
+        <tr class="hover:bg-gray-50 transition">
+          <td class="px-5 py-3.5 font-medium text-gray-900">
+            <a href="{% url 'items:detail' product.pk %}" class="hover:underline inline-flex items-center gap-2.5">
+              <span class="h-3 w-3 rounded-full shrink-0 border border-black/10" style="background-color: {{ product.color_hex }};"></span>
+              {{ product.name }}
+            </a>
+          </td>
+          <td class="px-5 py-3.5 font-mono text-xs text-gray-500">{{ product.sku }}</td>
+          <td class="px-5 py-3.5">{{ product.get_category_display }}</td>
+          <td class="px-5 py-3.5 font-semibold text-gray-900">{{ product.price|inr }}</td>
+          <td class="px-5 py-3.5">{{ product.stock }}</td>
+          <td class="px-5 py-3.5">
+            {% if product.is_active %}
+              <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">Published</span>
+            {% else %}
+              <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-600 border border-gray-200">Draft</span>
+            {% endif %}
+          </td>
+          <td class="px-5 py-3.5 text-right whitespace-nowrap space-x-2">
+            <a href="{% url 'items:detail' product.pk %}" class="text-xs font-medium text-gray-700 hover:text-gray-900">View</a>
+            <a href="{% url 'items:update' product.pk %}" class="text-xs font-medium text-blue-600 hover:underline">Edit</a>
+            <a href="{% url 'items:delete' product.pk %}" class="text-xs font-medium text-rose-600 hover:underline">Delete</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% else %}
+<section class="bg-white border border-gray-200 rounded-xl p-12 text-center shadow-sm">
+  <div class="mx-auto h-12 w-12 rounded-xl bg-gray-100 text-gray-500 flex items-center justify-center mb-3">
+    <i data-lucide="package-open" class="w-6 h-6"></i>
+  </div>
+  <h2 class="text-lg font-semibold text-gray-900 mb-1">No products found</h2>
+  <p class="text-sm text-gray-500 mb-5">Try clearing your filters or add a new product to the catalog.</p>
+  <a href="{% url 'items:create' %}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-gray-900 text-white text-sm font-medium hover:bg-gray-800 transition">
+    <i data-lucide="plus" class="w-4 h-4"></i>
+    Add Product
+  </a>
+</section>
+{% endif %}
+
+{{ featured_viewer|json_script:"featured-viewer-data" }}
+{% endblock %}
+
+{% block extra_scripts %}
+{% if featured_product %}
+<script type="module">
+  import { initStudioViewer } from "{% static 'js/studio3d.js' %}";
+  initStudioViewer({
+    containerId: "featured-studio-viewer",
+    dataScriptId: "featured-viewer-data",
+    resetBtnId: "featured-reset-btn",
+  });
+</script>
+{% endif %}
+{% endblock %}

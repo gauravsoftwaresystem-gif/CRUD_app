@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}{{ page_title }} · Gaurav Ecom{% endblock %}
+
+{% block content %}
+<div class="mb-6">
+  <a href="{% url 'items:list' %}" class="inline-flex items-center gap-1.5 text-sm font-medium text-gray-600 hover:text-gray-900 transition">
+    <i data-lucide="arrow-left" class="w-4 h-4"></i>
+    Back to Catalog
+  </a>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+  <!-- Product Form -->
+  <section class="lg:col-span-7 bg-white border border-gray-200 rounded-2xl p-6 sm:p-8 shadow-sm">
+    <h1 class="text-2xl font-bold text-gray-900 mb-1">{{ page_title }}</h1>
+    <p class="text-sm text-gray-500 mb-6">Fill in product details, pricing, stock, and 3D studio finish.</p>
+
+    <form method="post" class="space-y-5">
+      {% csrf_token %}
+
+      {% if form.non_field_errors %}
+      <div class="p-3 rounded-lg bg-rose-50 border border-rose-200 text-sm text-rose-700">
+        {{ form.non_field_errors }}
+      </div>
+      {% endif %}
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="sm:col-span-2">
+          <label for="{{ form.name.id_for_label }}" class="block mb-1.5 text-sm font-medium text-gray-900">Product Name</label>
+          {{ form.name }}
+          {% if form.name.errors %}<p class="mt-1 text-xs text-rose-600">{{ form.name.errors|join:", " }}</p>{% endif %}
+        </div>
+        <div>
+          <label for="{{ form.sku.id_for_label }}" class="block mb-1.5 text-sm font-medium text-gray-900">SKU</label>
+          {{ form.sku }}
+          {% if form.sku.errors %}<p class="mt-1 text-xs text-rose-600">{{ form.sku.errors|join:", " }}</p>{% endif %}
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div>
+          <label for="{{ form.category.id_for_label }}" class="block mb-1.5 text-sm font-medium text-gray-900">Category</label>
+          {{ form.category }}
+        </div>
+        <div>
+          <label for="{{ form.price.id_for_label }}" class="block mb-1.5 text-sm font-medium text-gray-900">Price (₹ INR)</label>
+          {{ form.price }}
+          {% if form.price.errors %}<p class="mt-1 text-xs text-rose-600">{{ form.price.errors|join:", " }}</p>{% endif %}
+        </div>
+        <div>
+          <label for="{{ form.stock.id_for_label }}" class="block mb-1.5 text-sm font-medium text-gray-900">Stock Quantity</label>
+          {{ form.stock }}
+          {% if form.stock.errors %}<p class="mt-1 text-xs text-rose-600">{{ form.stock.errors|join:", " }}</p>{% endif %}
+        </div>
+      </div>
+
+      <div>
+        <label for="{{ form.image_url.id_for_label }}" class="block mb-1.5 text-sm font-medium text-gray-900">Product Image URL (Optional)</label>
+        {{ form.image_url }}
+        {% if form.image_url.errors %}<p class="mt-1 text-xs text-rose-600">{{ form.image_url.errors|join:", " }}</p>{% endif %}
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label for="{{ form.model_style.id_for_label }}" class="block mb-1.5 text-sm font-medium text-gray-900">3D Studio Silhouette</label>
+          {{ form.model_style }}
+        </div>
+        <div>
+          <label for="{{ form.color_hex.id_for_label }}" class="block mb-1.5 text-sm font-medium text-gray-900">Finish Color</label>
+          {{ form.color_hex }}
+          {% if form.color_hex.errors %}<p class="mt-1 text-xs text-rose-600">{{ form.color_hex.errors|join:", " }}</p>{% endif %}
+        </div>
+      </div>
+
+      <div>
+        <label for="{{ form.description.id_for_label }}" class="block mb-1.5 text-sm font-medium text-gray-900">Description</label>
+        {{ form.description }}
+      </div>
+
+      <div class="flex items-center gap-2.5 pt-1">
+        {{ form.is_active }}
+        <label for="{{ form.is_active.id_for_label }}" class="text-sm font-medium text-gray-700">Published in catalog</label>
+      </div>
+
+      <div class="pt-3 flex items-center gap-3">
+        <button type="submit" class="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-lg bg-gray-900 hover:bg-gray-800 text-white text-sm font-medium transition">
+          <i data-lucide="check" class="w-4 h-4"></i>
+          {{ submit_label }}
+        </button>
+        <a href="{% url 'items:list' %}" class="px-4 py-2.5 rounded-lg bg-white hover:bg-gray-50 border border-gray-300 text-sm font-medium text-gray-700 transition">
+          Cancel
+        </a>
+      </div>
+    </form>
+  </section>
+
+  <!-- Live 3D Studio Preview -->
+  <aside class="lg:col-span-5 space-y-3">
+    <div class="studio-viewport h-[360px]" id="form-studio-viewer">
+      <div class="absolute top-3 left-3 z-10 bg-white/90 backdrop-blur border border-gray-200 rounded-lg px-3 py-1.5 text-xs font-medium text-gray-700">
+        Live 3D Finish Preview
+      </div>
+    </div>
+    <p class="text-xs text-gray-500 px-1">
+      Choose a <strong>3D Studio Silhouette</strong> and <strong>Finish Color</strong> to inspect your product mockup from any angle.
+    </p>
+  </aside>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script type="module">
+  import { initStudioViewer } from "{% static 'js/studio3d.js' %}";
+  const styleSelect = document.getElementById("{{ form.model_style.id_for_label }}");
+  const colorInput = document.getElementById("{{ form.color_hex.id_for_label }}");
+
+  const viewer = initStudioViewer({
+    containerId: "form-studio-viewer",
+    item: {
+      model_style: styleSelect ? styleSelect.value : "package",
+      color_hex: colorInput ? colorInput.value : "#1f2937",
+    },
+  });
+
+  function syncPreview() {
+    if (viewer && styleSelect && colorInput) {
+      viewer.updateModel(styleSelect.value, colorInput.value);
+    }
+  }
+
+  styleSelect?.addEventListener("change", syncPreview);
+  colorInput?.addEventListener("input", syncPreview);
+</script>
+{% endblock %}

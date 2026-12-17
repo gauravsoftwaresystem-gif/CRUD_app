@@ -1,0 +1,119 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}Gaurav Ecom · E-Commerce Product CRUD{% endblock %}</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Flowbite (github.com/themesberg/flowbite) -->
+  <link href="https://cdn.jsdelivr.net/npm/flowbite@2.5.2/dist/flowbite.min.css" rel="stylesheet" />
+
+  <!-- Atropos 3D Parallax Cards (github.com/nolimits4web/atropos) -->
+  <link href="https://cdn.jsdelivr.net/npm/atropos@2.0.2/atropos.min.css" rel="stylesheet" />
+
+  <!-- Lucide Icons (github.com/lucide-icons/lucide) -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Three.js r186 Import Map (github.com/mrdoob/three.js) -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/"
+    }
+  }
+  </script>
+
+  <link rel="stylesheet" href="{% static 'css/studio.css' %}" />
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-gray-900">
+  <!-- Clean E-Commerce Navbar -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-gray-200">
+    <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+      <a href="{% url 'items:list' %}" class="flex items-center gap-2.5">
+        <span class="h-9 w-9 rounded-lg bg-gray-900 text-white flex items-center justify-center">
+          <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+        </span>
+        <span class="font-semibold text-lg tracking-tight text-gray-900">Gaurav Ecom</span>
+        <span class="hidden sm:inline-block text-xs font-medium px-2 py-0.5 rounded-md bg-gray-100 text-gray-600 border border-gray-200">
+          Product CRUD
+        </span>
+      </a>
+
+      <div class="flex items-center gap-3">
+        <a href="{% url 'items:list' %}" class="text-sm font-medium text-gray-600 hover:text-gray-900 px-3 py-2 rounded-lg hover:bg-gray-100 transition">
+          Catalog
+        </a>
+        <a href="/admin/" class="hidden sm:inline-block text-sm font-medium text-gray-600 hover:text-gray-900 px-3 py-2 rounded-lg hover:bg-gray-100 transition">
+          Admin
+        </a>
+        <a href="{% url 'items:create' %}" class="inline-flex items-center gap-1.5 text-sm font-medium text-white bg-gray-900 hover:bg-gray-800 px-4 py-2 rounded-lg shadow-sm transition">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          Add Product
+        </a>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Flash Messages -->
+  {% if messages %}
+  <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 mt-5 space-y-2">
+    {% for message in messages %}
+    <div class="flex items-center gap-2.5 p-3.5 text-sm rounded-lg border
+      {% if message.tags == 'success' %}bg-emerald-50 text-emerald-800 border-emerald-200
+      {% elif message.tags == 'error' %}bg-rose-50 text-rose-800 border-rose-200
+      {% else %}bg-blue-50 text-blue-800 border-blue-200{% endif %}" role="alert">
+      <i data-lucide="info" class="w-4 h-4 shrink-0"></i>
+      <span>{{ message }}</span>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <!-- Page Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- Clean Footer -->
+  <footer class="border-t border-gray-200 bg-white mt-12">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-gray-500">
+      <p>Gaurav Ecom · Simple Django E-Commerce CRUD</p>
+      <div class="flex items-center gap-3">
+        <span>UI: <a href="https://github.com/themesberg/flowbite" target="_blank" rel="noreferrer" class="underline hover:text-gray-900">Flowbite</a></span>
+        <span>·</span>
+        <span>3D Cards: <a href="https://github.com/nolimits4web/atropos" target="_blank" rel="noreferrer" class="underline hover:text-gray-900">Atropos</a></span>
+        <span>·</span>
+        <span>3D Viewer: <a href="https://github.com/mrdoob/three.js" target="_blank" rel="noreferrer" class="underline hover:text-gray-900">Three.js</a></span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/flowbite@2.5.2/dist/flowbite.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/atropos@2.0.2/atropos.min.js"></script>
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      if (window.lucide) {
+        window.lucide.createIcons();
+      }
+      if (window.Atropos) {
+        document.querySelectorAll(".product-atropos").forEach((el) => {
+          window.Atropos({
+            el,
+            activeOffset: 24,
+            shadowScale: 0.96,
+            highlight: false,
+            rotateXMax: 8,
+            rotateYMax: 8,
+          });
+        });
+      }
+    });
+  </script>
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>
